@@ -1,0 +1,27 @@
+[project]
+name = "sivon-seo-agent"
+version = "0.1.0"
+description = "Autonomous SEO/GEO growth agent — Gemini + ADK + MCP. Senses Google's data plane, decides the highest-ROI move, acts (Indexing API), and reports."
+readme = "README.md"
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "google-adk>=2.2.0",
+    "google-genai>=1.0.0",
+    "google-api-python-client>=2.100.0",
+    "google-auth>=2.0.0",
+    "google-auth-oauthlib>=1.0.0",
+    "google-analytics-data>=0.18.0",
+    "mcp[cli]>=1.0.0",
+    "python-dotenv>=1.0.0",
+    "requests>=2.28.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/seo_agent"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

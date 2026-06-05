@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.DS_Store
+# Local runtime data — schema lives in code, live data stays local
+data/ledger*.json
+data/digest-*.md
