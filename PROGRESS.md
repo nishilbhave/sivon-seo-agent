@@ -73,7 +73,7 @@ ACT does `request_recrawl` (sitemap resubmit, verifiable); content stays gated.
       replay**, not a live public write endpoint — avoids open Indexing/sitemap writes).
 - [ ] **Day 5**: clean architecture diagram (from strategy §4) + 3-min video (script §9).
 - [ ] **Day 6**: README polish, Devpost form (Theme=Build, Region=APAC), submit.
-- [ ] `git init` + push public repo (required deliverable — not yet a git repo).
+- [x] `git init` + push public repo → https://github.com/nishilbhave/sivon-seo-agent (public).
 - [ ] Pre-flight (owner action): confirm hackathon registration + APAC region selectable.
 - [ ] Optional (task #8): deterministic `ParallelAgent` SENSE (rubric + reliability); skip the
       bulk indexation-gap scan unless richer indexation story is wanted.
