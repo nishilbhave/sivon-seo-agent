@@ -20,10 +20,29 @@ async def main() -> int:
     prop = config.PROPERTY_DATA
     print(f"=== GROWTH CYCLE — {prop} ===\n")
 
-    sense_report, decision, tool_calls = await run_loop(prop)
+    # Small GEO subset keeps the smoke test fast; cycle.py uses the full config.
+    sense_report, decision, tool_calls, citation_checks = await run_loop(
+        prop, geo_prompts_limit=3, geo_samples=2
+    )
+
+    print("\n=== GEO CITATION CHECKS (THINK input) ===")
+    if citation_checks:
+        for c in citation_checks:
+            cited = "✅ cited" if c.get("brand_cited") else "❌ not cited"
+            comp = ", ".join(c.get("competitors_cited", [])[:4]) or "—"
+            print(f"  • {c.get('prompt')!r}: {cited}  | competitors: {comp}")
+    else:
+        print("  (no citation checks this run)")
 
     print("\n=== DECISION (structured) ===")
     print(json.dumps(decision, indent=2) if decision else "(none)")
+
+    gap = (decision or {}).get("citation_gap")
+    print("\n=== CITATION GAP (the diagnosis) ===")
+    if gap:
+        print(json.dumps(gap, indent=2))
+    else:
+        print("  (THINK did not diagnose a GEO citation gap this run)")
 
     # Ledger with dedupe.
     dup = ledger.recently_decided(prop, decision) if decision else None
@@ -43,8 +62,19 @@ async def main() -> int:
     print("=" * 60)
     print(f"\nSaved digest → {out}")
 
-    ok = bool(decision) and bool(tool_calls)
-    print(f"\nSENSE→THINK→REPORT: {'🟢 GREEN' if ok else '🔴 RED'}  (tools: {tool_calls})")
+    # GREEN = the full loop ran (decision + real tool calls) AND THINK diagnosed
+    # a real GEO citation gap — the point of Phase 2. A flaky/empty grounding run
+    # reads as RED honestly rather than being masked.
+    found_gap = any(not c.get("brand_cited") for c in citation_checks)
+    diagnosed = bool(gap)
+    ok = bool(decision) and bool(tool_calls) and diagnosed
+    print("\n=== VERDICT ===")
+    print(f"  decision produced:     {'OK' if decision else 'FAIL'}")
+    print(f"  tools called:          {'OK' if tool_calls else 'FAIL'} ({tool_calls})")
+    print(f"  citation gap in data:  {'yes' if found_gap else 'none'} "
+          f"({sum(1 for c in citation_checks if not c.get('brand_cited'))}/{len(citation_checks)} uncited)")
+    print(f"  THINK diagnosed gap:   {'OK' if diagnosed else 'FAIL'}")
+    print(f"\nSENSE→THINK→REPORT (GEO diagnosis): {'🟢 GREEN' if ok else '🔴 RED'}")
     return 0 if ok else 1
 
 

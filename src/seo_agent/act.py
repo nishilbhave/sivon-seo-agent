@@ -66,10 +66,48 @@ def _handle_content_publish(url: str, property_url: str) -> dict[str, Any]:
     }
 
 
+def _handle_structural_stub(url: str, property_url: str) -> dict[str, Any]:
+    """Phase-3 registration stub for the autonomous citability actions.
+
+    The NAME and autonomy TIER are declared now (so THINK's recommended_action
+    validates against the registry and the slop firewall is set from the start);
+    the real artifact generators (JSON-LD / FAQ schema / citation capsule) land
+    in Phase 3. Never reached in Phase 2: --dry-run skips the handler entirely.
+    """
+    return {
+        "status": "not_implemented",
+        "detail": "structural artifact generation lands in Phase 3 (registered, "
+        "tier declared autonomous).",
+    }
+
+
+def _handle_gated_prose_stub(url: str, property_url: str) -> dict[str, Any]:
+    """Phase-3 registration stub for the GATED prose actions.
+
+    Registered is_autonomous=False, so ``execute_decision`` routes them to
+    pending_approval BEFORE any handler runs — this stub never executes. Net-new
+    prose stays behind the human gate by design (the slop firewall).
+    """
+    return {
+        "status": "gated",
+        "detail": "prose action — always routed to human approval, never "
+        "auto-executed.",
+    }
+
+
 # action name -> (handler, is_autonomous)
+# Autonomous (True) handlers emit markup/metadata/extraction only — never visible
+# prose — so they clear the slop firewall. Prose actions are registered False and
+# always routed to the human gate. Structural/prose handlers below are Phase-3
+# registration stubs (name + tier now; generators in Phase 3).
 ACTION_REGISTRY: dict[str, tuple[Callable[..., dict], bool]] = {
-    "request_recrawl": (_handle_recrawl, True),
-    "publish_content": (_handle_content_publish, False),  # registered, gated
+    "request_recrawl": (_handle_recrawl, True),  # existing, verifiable
+    "generate_jsonld": (_handle_structural_stub, True),  # markup → autonomous
+    "generate_faq_schema": (_handle_structural_stub, True),  # schema → autonomous
+    "generate_citation_capsule": (_handle_structural_stub, True),  # extraction → autonomous
+    "refresh_body_copy": (_handle_gated_prose_stub, False),  # prose → GATED
+    "draft_new_content": (_handle_gated_prose_stub, False),  # prose → GATED
+    "publish_content": (_handle_content_publish, False),  # existing, GATED
 }
 
 

@@ -21,8 +21,10 @@ from .think import run_loop
 async def run_cycle(property_url: str, dry_run: bool = False) -> int:
     print(f"=== GROWTH CYCLE — {property_url}{' (dry-run)' if dry_run else ''} ===\n")
 
-    # SENSE -> THINK
-    sense_report, decision, tool_calls = await run_loop(property_url)
+    # SENSE -> THINK (GEO pre-pass seeds citation_checks for THINK)
+    sense_report, decision, tool_calls, citation_checks = await run_loop(property_url)
+    print(f"\n=== GEO citation checks: {len(citation_checks)} "
+          f"({sum(1 for c in citation_checks if not c.get('brand_cited'))} gap(s)) ===")
     print("\n=== DECISION ===")
     print(json.dumps(decision, indent=2) if decision else "(none)")
     if not decision:
