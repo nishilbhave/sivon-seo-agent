@@ -18,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Optional
 
 from . import ledger
+from .actions import ActionContext, capsule, schema
 
 # Reuse the vendored Indexing API client + the sitemap-resubmit lever.
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "google_api"))
@@ -25,15 +26,16 @@ import indexing_notify  # noqa: E402  (vendored)
 import gsc_sense  # noqa: E402
 
 
-# --- Action handlers -------------------------------------------------------
-def _handle_recrawl(url: str, property_url: str) -> dict[str, Any]:
-    """Safe autonomous action: request a recrawl of ``url``.
+# --- Action handlers (every handler takes one ActionContext) ---------------
+def _handle_recrawl(ctx: ActionContext) -> dict[str, Any]:
+    """Safe autonomous action: request a recrawl of ``ctx.url``.
 
     Primary, verifiable lever = resubmit the property's sitemaps (advances
     ``last_submitted``). Also pings the Indexing API and reports its literal
     result honestly — Google officially honors that endpoint for job/video
     pages only, so for content pages it's best-effort, not guaranteed.
     """
+    url, property_url = ctx.url, ctx.property_url
     sm = gsc_sense.resubmit_sitemaps(property_url)
     idx = indexing_notify.notify_url(url, "URL_UPDATED")
 
@@ -57,7 +59,7 @@ def _handle_recrawl(url: str, property_url: str) -> dict[str, Any]:
     }
 
 
-def _handle_content_publish(url: str, property_url: str) -> dict[str, Any]:
+def _handle_content_publish(ctx: ActionContext) -> dict[str, Any]:
     """Extension seam — NOT enabled in v1. Content always goes to the human gate."""
     return {
         "status": "gated",
@@ -66,27 +68,13 @@ def _handle_content_publish(url: str, property_url: str) -> dict[str, Any]:
     }
 
 
-def _handle_structural_stub(url: str, property_url: str) -> dict[str, Any]:
-    """Phase-3 registration stub for the autonomous citability actions.
-
-    The NAME and autonomy TIER are declared now (so THINK's recommended_action
-    validates against the registry and the slop firewall is set from the start);
-    the real artifact generators (JSON-LD / FAQ schema / citation capsule) land
-    in Phase 3. Never reached in Phase 2: --dry-run skips the handler entirely.
-    """
-    return {
-        "status": "not_implemented",
-        "detail": "structural artifact generation lands in Phase 3 (registered, "
-        "tier declared autonomous).",
-    }
-
-
-def _handle_gated_prose_stub(url: str, property_url: str) -> dict[str, Any]:
-    """Phase-3 registration stub for the GATED prose actions.
+def _handle_gated_prose(ctx: ActionContext) -> dict[str, Any]:
+    """The GATED prose actions (refresh body copy / draft net-new).
 
     Registered is_autonomous=False, so ``execute_decision`` routes them to
-    pending_approval BEFORE any handler runs — this stub never executes. Net-new
-    prose stays behind the human gate by design (the slop firewall).
+    pending_approval BEFORE any handler runs — this never auto-executes. Net-new
+    prose stays behind the human gate by design (the slop firewall). The real
+    one-click approval-execution path lands in Phase 6 (``approve_and_execute``).
     """
     return {
         "status": "gated",
@@ -98,15 +86,15 @@ def _handle_gated_prose_stub(url: str, property_url: str) -> dict[str, Any]:
 # action name -> (handler, is_autonomous)
 # Autonomous (True) handlers emit markup/metadata/extraction only — never visible
 # prose — so they clear the slop firewall. Prose actions are registered False and
-# always routed to the human gate. Structural/prose handlers below are Phase-3
-# registration stubs (name + tier now; generators in Phase 3).
+# always routed to the human gate. The generate_* handlers write copy-paste-ready
+# artifacts under data/artifacts/<cycle>/ (Phase 3).
 ACTION_REGISTRY: dict[str, tuple[Callable[..., dict], bool]] = {
     "request_recrawl": (_handle_recrawl, True),  # existing, verifiable
-    "generate_jsonld": (_handle_structural_stub, True),  # markup → autonomous
-    "generate_faq_schema": (_handle_structural_stub, True),  # schema → autonomous
-    "generate_citation_capsule": (_handle_structural_stub, True),  # extraction → autonomous
-    "refresh_body_copy": (_handle_gated_prose_stub, False),  # prose → GATED
-    "draft_new_content": (_handle_gated_prose_stub, False),  # prose → GATED
+    "generate_jsonld": (schema.generate_jsonld, True),  # markup → autonomous
+    "generate_faq_schema": (schema.generate_faq_schema, True),  # schema → autonomous
+    "generate_citation_capsule": (capsule.generate_citation_capsule, True),  # extraction → autonomous
+    "refresh_body_copy": (_handle_gated_prose, False),  # prose → GATED
+    "draft_new_content": (_handle_gated_prose, False),  # prose → GATED
     "publish_content": (_handle_content_publish, False),  # existing, GATED
 }
 
@@ -130,16 +118,27 @@ def _recently_submitted(url: str, within_hours: int = 24) -> Optional[dict]:
     return None
 
 
+def _cycle_id() -> str:
+    """A filesystem-safe id for this run's artifact dir (data/artifacts/<id>/)."""
+    return datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+
+
 def execute_decision(
     decision: dict[str, Any],
     entry: Optional[dict[str, Any]] = None,
     property_url: str = "",
     dry_run: bool = False,
+    page_text: Optional[str] = None,
 ) -> dict[str, Any]:
     """Apply tiered autonomy to a THINK decision.
 
-    Returns ``{executed, pending_approval, skipped}``. Safe actions run (and are
-    logged to ``entry``); content suggestions are routed to the human gate.
+    Returns ``{executed, pending_approval, skipped}``. Safe (autonomous) actions
+    run — structural generators write a copy-paste-ready artifact under
+    ``data/artifacts/<cycle>/`` — and are logged to ``entry``; content suggestions
+    and gated actions are routed to the human gate. ``page_text`` (optional) is
+    handed to structural handlers so tests/the demo can supply page substance
+    deterministically; in a real cycle it is ``None`` and the handler fetches the
+    live page itself.
     """
     out: dict[str, list] = {"executed": [], "pending_approval": [], "skipped": []}
 
@@ -178,8 +177,16 @@ def execute_decision(
     if dry_run:
         action = {"type": action_name, "url": url, "status": "dry_run", "detail": "dry-run; not submitted"}
     else:
-        result = handler(url, property_url)
-        action = {"type": action_name, "url": url, **result}
+        cycle_id = _cycle_id()
+        ctx = ActionContext(
+            url=url,
+            property_url=property_url,
+            decision=decision,
+            cycle_id=cycle_id,
+            page_text=page_text,
+        )
+        result = handler(ctx)
+        action = {"type": action_name, "url": url, "cycle_id": cycle_id, **result}
 
     if entry is not None:
         ledger.record_action(entry, action)

@@ -48,3 +48,11 @@ GEO_SERVER_PATH = MCP_SERVERS_DIR / "geo_server.py"
 # --- State ledger ----------------------------------------------------------
 DATA_DIR = REPO_ROOT / "data"
 LEDGER_PATH = DATA_DIR / "ledger.json"
+
+# --- Structural ACT (autonomous citability artifacts) ----------------------
+# How autonomous structural actions deliver their work. v1 default "artifact"
+# writes copy-paste-ready files under data/artifacts/<cycle>/ (platform-agnostic,
+# zero-risk). "github_pr" / "cms" are designed seams — selecting one raises
+# NotImplementedError until built (operator-controlled config, fail loud).
+ACTION_SURFACE = os.environ.get("ACTION_SURFACE", "artifact")
+ARTIFACTS_DIR = DATA_DIR / "artifacts"

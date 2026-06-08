@@ -326,14 +326,59 @@ Each autonomous handler returns an `Artifact` (path + kind + the content) writte
 
 ### Acceptance checklist
 
-- [ ] `actions/schema.py` produces valid JSON-LD and FAQPage schema as strings, validated as parseable JSON.
-- [ ] `actions/capsule.py` produces a citation capsule sourced from supplied page text (extraction only — no fabricated claims).
-- [ ] New autonomous handlers registered in `ACTION_REGISTRY` with `is_autonomous=True`; prose handlers registered `is_autonomous=False`.
-- [ ] `execute_decision` writes autonomous artifacts to `data/artifacts/<cycle>/` and still routes all gated actions to `pending_approval`.
-- [ ] No prose-producing action can run autonomously (assert: every `True`-tier handler emits only markup/metadata/extraction).
-- [ ] Existing dedupe (24h per-URL recrawl, 14-day per-move) still enforced.
-- [ ] `ACTION_SURFACE` config switch present; default `"artifact"` writes copy-paste-ready files.
-- [ ] `act_demo.py` runs a Decision with a `generate_faq_schema` move end-to-end and prints 🟢 with the artifact path.
+- [x] `actions/schema.py` produces valid JSON-LD and FAQPage schema as strings, validated as parseable JSON.
+- [x] `actions/capsule.py` produces a citation capsule sourced from supplied page text (extraction only — no fabricated claims).
+- [x] New autonomous handlers registered in `ACTION_REGISTRY` with `is_autonomous=True`; prose handlers registered `is_autonomous=False`.
+- [x] `execute_decision` writes autonomous artifacts to `data/artifacts/<cycle>/` and still routes all gated actions to `pending_approval`.
+- [x] No prose-producing action can run autonomously (assert: every `True`-tier handler emits only markup/metadata/extraction).
+- [x] Existing dedupe (24h per-URL recrawl, 14-day per-move) still enforced.
+- [x] `ACTION_SURFACE` config switch present; default `"artifact"` writes copy-paste-ready files.
+- [x] `act_demo.py` runs a Decision with a `generate_faq_schema` move end-to-end and prints 🟢 with the artifact path.
+
+### Implementation notes (done 2026-06-08 — read before Phase 4)
+
+- **All `ACTION_REGISTRY` handlers now take ONE argument, an `ActionContext`**
+  (`actions/__init__.py`): `url`, `property_url`, `decision` (the THINK dict),
+  `cycle_id`, and optional `page_text`. `_handle_recrawl` / `_handle_content_publish`
+  were migrated to this signature; `execute_decision` builds the ctx and calls
+  `handler(ctx)`. The old `(url, property_url)` signature is gone — mirror the ctx
+  shape for any new handler (Phase 6's `approve_and_execute` will reuse it).
+- **Artifacts** land in `data/artifacts/<cycle_id>/` (cycle_id = UTC
+  `%Y%m%d-%H%M%S`), **gitignored** as runtime data. Each autonomous action dict
+  now carries `cycle_id` + `artifact_path` (repo-relative) — that's the hook
+  Phase 5's console reads. Files are copy-paste-ready: schema actions write a
+  `<script type="application/ld+json">…</script>` block (`jsonld.html` /
+  `faq-schema.html`); the capsule writes `citation-capsule.md`.
+- **`ACTION_SURFACE` default `"artifact"`; `github_pr` / `cms` raise
+  `NotImplementedError`** in `write_artifact` (operator-controlled config, fail
+  loud — confirmed decision). The GitHub-PR / CMS adapters are the seam Phase 5+
+  fills.
+- **Extraction is deterministic + regex-based — `bs4` is NOT in the venv.**
+  `fetch_page_text` strips tags via regex; `extract_relevant_passage` scores
+  sentences by keyword overlap with the money prompt and returns the best window
+  (no LLM). FAQ **questions are the real money prompts verbatim** (no invented
+  questions — so a question's `name` may be a keyword phrase like `"database
+  caching"`, not a literal "What is…?"; honest over polished). FAQ answers + the
+  capsule are **extracted verbatim**; if there is no page substance, the handler
+  returns `status="error"` and never fabricates.
+- **`--dry-run` writes nothing.** `execute_decision` still short-circuits before
+  the handler (`status="dry_run"`), so no artifact/no page fetch in a dry cycle —
+  the structural pick shows as `dry_run`/executed. A **real (non-dry) cycle**
+  fetches the live `target_url` itself (`page_text=None` → `resolve_page_text`).
+  `cycle.py` was NOT changed (it already passed the decision through unchanged);
+  `page_text` is a new optional `execute_decision` kwarg the demo uses to stay
+  network-free.
+- **`act_demo.py`** passes `entry=None` (no real-ledger write) + a deterministic
+  `SAMPLE_PAGE_TEXT`, so it needs neither network nor ledger. It validates the
+  on-disk artifacts (parses FAQPage + Article JSON-LD out of the `<script>`
+  block), asserts the capsule is verbatim-from-page, and proves the firewall by
+  feeding a gated registry key as `autonomous_action` and asserting it routes to
+  `pending_approval` and never executes.
+- **Verified on `maketocreate.com`:** `act_demo` 🟢 (6/6 checks). `cycle --dry-run`
+  🟢 — THINK diagnosed `database caching` → `amazon.com` →
+  `recommended_action=generate_faq_schema` (registry-valid), ACT showed it as
+  `dry_run`, and the net-new-prose `content_suggestion` was gated to
+  `pending_approval`. Slop firewall intact end-to-end.
 
 ### Verification
 
