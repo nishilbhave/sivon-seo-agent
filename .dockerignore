@@ -1,0 +1,10 @@
+.venv
+**/__pycache__
+*.pyc
+web
+.git
+.env
+.DS_Store
+data/artifacts/**/.DS_Store
+.playwright-mcp
+sivon-dashboard-*.png

@@ -22,6 +22,14 @@ _MOVE_LABELS = {
 }
 
 
+def move_label(move_type: Optional[str], target_url: str = "") -> str:
+    """Human label for a move. ``fill_gap`` splits on whether we already own a
+    page: with a ``target_url`` it's optimizing an existing page (not net-new)."""
+    if move_type == "fill_gap" and target_url:
+        return "Optimize an existing page to win a query"
+    return _MOVE_LABELS.get(move_type, move_type or "")
+
+
 def render_digest(
     property_url: str,
     decision: Optional[dict[str, Any]],
@@ -40,7 +48,7 @@ def render_digest(
 
     move = decision.get("move_type", "no_action")
     lines.append("## 🎯 This week's highest-ROI move")
-    lines.append(f"**{_MOVE_LABELS.get(move, move)}**")
+    lines.append(f"**{move_label(move, decision.get('target_url', ''))}**")
     if decision.get("target_url"):
         lines.append(f"- **Target:** `{decision['target_url']}`")
     if decision.get("target_query"):
@@ -90,7 +98,7 @@ def render_digest(
             d = e.get("decision", {})
             acted = len(e.get("actions", []))
             lines.append(
-                f"- `{ts}` — {_MOVE_LABELS.get(d.get('move_type'), d.get('move_type'))}"
+                f"- `{ts}` — {move_label(d.get('move_type'), d.get('target_url', ''))}"
                 f" on `{d.get('target_url', '') or '—'}` ({acted} action(s))"
             )
         lines.append("")

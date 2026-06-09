@@ -1,0 +1,52 @@
+[
+  {
+    "prompt": "database caching",
+    "engine": "gemini_grounding",
+    "brand_cited": false,
+    "brand_url": null,
+    "competitors_cited": ["amazon.com", "redis.io"],
+    "cited_sources": ["amazon.com", "redis.io"],
+    "samples": 3,
+    "checked_at": "2026-06-08T15:13:00Z"
+  },
+  {
+    "prompt": "database caching strategies",
+    "engine": "gemini_grounding",
+    "brand_cited": false,
+    "brand_url": null,
+    "competitors_cited": ["amazon.com", "redis.io"],
+    "cited_sources": ["amazon.com", "redis.io"],
+    "samples": 3,
+    "checked_at": "2026-06-08T15:13:00Z"
+  },
+  {
+    "prompt": "caching techniques",
+    "engine": "gemini_grounding",
+    "brand_cited": false,
+    "brand_url": null,
+    "competitors_cited": ["amazon.com", "redis.io"],
+    "cited_sources": ["amazon.com", "redis.io"],
+    "samples": 3,
+    "checked_at": "2026-06-08T15:13:00Z"
+  },
+  {
+    "prompt": "cache strategies",
+    "engine": "gemini_grounding",
+    "brand_cited": false,
+    "brand_url": null,
+    "competitors_cited": ["amazon.com", "redis.io"],
+    "cited_sources": ["amazon.com", "redis.io"],
+    "samples": 3,
+    "checked_at": "2026-06-08T15:13:00Z"
+  },
+  {
+    "prompt": "\"ai coderpad\" official",
+    "engine": "gemini_grounding",
+    "brand_cited": false,
+    "brand_url": null,
+    "competitors_cited": [],
+    "cited_sources": [],
+    "samples": 3,
+    "checked_at": "2026-06-08T15:13:00Z"
+  }
+]

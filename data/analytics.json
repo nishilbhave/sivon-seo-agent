@@ -1,0 +1,34 @@
+{
+  "property": "https://maketocreate.com/",
+  "window_days": 28,
+  "funnel": {
+    "impressions": 97,
+    "clicks": 0,
+    "sessions": 23
+  },
+  "striking_distance": 0,
+  "decay_pages": 0,
+  "top_landing_pages": [
+    {
+      "path": "/opentelemetry-genai-tracing-ai-agents-without-leaking-pii",
+      "sessions": 5,
+      "bounce_rate": 1.0
+    },
+    {
+      "path": "/claude-md-best-practices-the-complete-2026-guide",
+      "sessions": 3,
+      "bounce_rate": null
+    },
+    {
+      "path": "/i-built-a-multi-agent-code-review-skill-for-claude-code-heres-how-it-works",
+      "sessions": 3,
+      "bounce_rate": null
+    }
+  ],
+  "rankings": [
+    { "query": "claude disable mcp by default", "position": 1.0, "impressions": null },
+    { "query": "claude code mcp list", "position": 3.0, "impressions": null },
+    { "query": "database caching", "position": 92.5, "impressions": 19 }
+  ],
+  "source": "GA4 + Google Search Console, 28-day window, captured by Sivon SENSE on 2026-06-08"
+}

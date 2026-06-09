@@ -1,0 +1,27 @@
+{
+  "property": "https://maketocreate.com/",
+  "recorded_at": "2026-06-08T15:13:29Z",
+  "mode": "dry-run",
+  "lines": [
+    { "text": "Sivon Growth Terminal · weekly cycle — https://maketocreate.com/", "kind": "muted" },
+    { "text": "> SENSE  · Google data plane", "kind": "step" },
+    { "text": "  → gsc_striking_distance", "kind": "tool" },
+    { "text": "  → gsc_decay", "kind": "tool" },
+    { "text": "  → ga4_organic_pages", "kind": "tool" },
+    { "text": "  → crux_core_web_vitals", "kind": "tool" },
+    { "text": "  → geo_money_prompts", "kind": "tool" },
+    { "text": "  → geo_check_citations  (5 money prompts × 3 samples)", "kind": "tool" },
+    { "text": "  → gsc_search_analytics", "kind": "tool" },
+    { "text": "  → gsc_url_inspect", "kind": "tool" },
+    { "text": "✓ sensed · 23 organic sessions / 28d · 97 impressions · 0 clicks", "kind": "ok" },
+    { "text": "  GEO pre-pass: 6 checks, 6 citation gap(s) — 0% brand cited", "kind": "warn" },
+    { "text": "> THINK  · choosing the single highest-ROI move", "kind": "step" },
+    { "text": "✓ decided · fill_gap → database caching  (confidence 20%)", "kind": "ok" },
+    { "text": "  AI cites amazon.com, redis.io — not us", "kind": "warn" },
+    { "text": "> ACT    · tiered autonomy (code-gated)", "kind": "step" },
+    { "text": "  ✅ generate_faq_schema → /mastering-caching-strategies/", "kind": "ok" },
+    { "text": "  🙋 content move → routed to human approval (slop firewall)", "kind": "muted" },
+    { "text": "> REPORT · deterministic digest", "kind": "step" },
+    { "text": "✓ done · digest saved", "kind": "ok" }
+  ]
+}

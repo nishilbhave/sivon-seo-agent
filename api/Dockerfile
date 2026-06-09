@@ -1,0 +1,19 @@
+# Sivon HQ — Growth Terminal API (read-only, wired into the seo_agent package).
+# Build context = repo root:  docker build -f api/Dockerfile -t sivon-api .
+FROM python:3.12-slim
+
+WORKDIR /app
+RUN pip install --no-cache-dir uv
+
+# Package metadata + source (editable install puts src/ on sys.path).
+COPY pyproject.toml README.md ./
+COPY src ./src
+COPY api ./api
+# Snapshot data the read path serves (ledger, digests, artifacts, snapshots).
+COPY data ./data
+
+RUN uv pip install --system -e ".[web]"
+
+ENV PORT=8080
+EXPOSE 8080
+CMD ["sh", "-c", "uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-8080}"]
