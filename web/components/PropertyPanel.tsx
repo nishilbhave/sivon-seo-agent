@@ -1,4 +1,4 @@
-import type { Artifact, Property } from "@/lib/types";
+import type { Artifact, LedgerEntry, Property } from "@/lib/types";
 import { CopyButton } from "./CopyButton";
 import { Chip, Icon, Panel, SectionLabel } from "./ui";
 
@@ -12,11 +12,14 @@ function hostOf(property: string) {
 export function PropertyPanel({
   property,
   artifacts,
+  ledger,
 }: {
   property: Property | null;
   artifacts: Artifact[];
+  ledger: { entries: LedgerEntry[]; total: number } | null;
 }) {
   const prompts = property?.money_prompts ?? [];
+  const ledgerEntries = ledger?.entries ?? [];
 
   return (
     <Panel title="Property" icon={<Icon.Building />} className="h-full">
@@ -77,6 +80,32 @@ export function PropertyPanel({
           ))
         )}
       </div>
+
+      {/* Recent ledger — the compounding story, with same-day duplicates collapsed */}
+      {ledgerEntries.length > 0 ? (
+        <div className="mt-5">
+          <SectionLabel>Recent ledger · {ledger?.total ?? 0} moves</SectionLabel>
+          <div className="space-y-1">
+            {ledgerEntries.slice(0, 6).map((e) => (
+              <div
+                key={e.timestamp}
+                className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] hover:bg-panel-2/50"
+              >
+                <span className="w-[68px] shrink-0 font-mono text-[10.5px] text-muted">
+                  {e.date}
+                </span>
+                <span className="truncate text-fg/80">{e.display_label}</span>
+                {e.decided_count > 1 ? (
+                  <Chip tone="muted">×{e.decided_count}</Chip>
+                ) : null}
+                <span className="ml-auto shrink-0 text-[10.5px] text-muted">
+                  {e.action_count} act{e.action_count === 1 ? "" : "s"}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </Panel>
   );
 }
